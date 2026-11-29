@@ -8,7 +8,7 @@ Every change I ship keeps the output byte-identical: the same tokens and the sam
 - kernel traces;
 - the project's kernel contract, with launch records taken from the release toolchain.
 
-## TensorFold: 37 merged pull requests
+## TensorFold: 40 merged pull requests
 
 Highlights:
 
@@ -22,7 +22,7 @@ Highlights:
 - **[#3508](https://github.com/ashhart/TensorFold/pull/3508): the planned decode walk scores head size 256 without element tests.**
   - Decode is 14% to 32% faster at 131K and 258K tokens of context on Qwen3.6-35B-A3B and Qwen3.8-27B, with the same bits (1.2.10).
 - **[#4754](https://github.com/ashhart/TensorFold/pull/4754): a drafted decode round reads a stream's keys and values once, not once a row (with [#4673](https://github.com/ashhart/TensorFold/pull/4673)'s score half; fixes [#3811](https://github.com/ashhart/TensorFold/issues/3811)).**
-  - With drafts on at 131K and 258K tokens of context, the score half decodes 1% to 5% faster and the values half another 2% to 6%, on Qwen3.6-35B-A3B and Qwen3.8-27B, with the same bits (next release).
+  - With drafts on at 131K and 258K tokens of context, the score half decodes 1% to 5% faster and the values half another 2% to 6%, on Qwen3.6-35B-A3B and Qwen3.8-27B, with the same bits (1.3.5).
 - **[#3728](https://github.com/ashhart/TensorFold/pull/3728): a lone stream's copy windows are priced from its own timed rounds.**
   - With drafts on, decode is 15% to 39% faster at 131K and 258K tokens of context on Qwen3.6-35B-A3B and Qwen3.8-27B, with the same tokens (fixes [#3390](https://github.com/ashhart/TensorFold/issues/3390); 1.3.0).
 - **[#3273](https://github.com/ashhart/TensorFold/pull/3273): a plain prompt of 1 or 2 rows takes the 2-row K-parallel tile on gfx1151.**
@@ -32,7 +32,7 @@ Highlights:
 - **[#3521](https://github.com/ashhart/TensorFold/pull/3521): a routed prompt plan keeps the shared expert whole, and gfx1151 takes the GEMM tile from 33 rows.**
   - Prompt passes of 33 to 63 rows on Qwen3.6-35B-A3B take 8% to 20% less time, with the same bytes (fixes [#3161](https://github.com/ashhart/TensorFold/issues/3161); 1.3.3).
 - **[#4207](https://github.com/ashhart/TensorFold/pull/4207): Qwen prompts take the policy's 4,096-row prompt step on a lone RDNA 3.5 iGPU.**
-  - On gfx1151 the cold first token of Qwen3.6-35B-A3B comes 9% to 18% sooner from 2K to 64K prompt tokens, with the same bytes (next release).
+  - On gfx1151 the cold first token of Qwen3.6-35B-A3B comes 9% to 18% sooner from 2K to 64K prompt tokens, with the same bytes (1.3.5).
 - **[#1855](https://github.com/ashhart/TensorFold/pull/1855): narrowest stream columns.**
   - Qwen3.6-35B-A3B chat is about 18% faster with drafts on, and Qwen3.8-27B about 5% (1.2.2).
 - **[#2455](https://github.com/ashhart/TensorFold/pull/2455): sampled streams draft with the graphed head chain.**
@@ -78,9 +78,20 @@ Highlights:
 | [#3521](https://github.com/ashhart/TensorFold/pull/3521) | a routed prompt plan keeps the shared expert whole; gfx1151 takes the GEMM tile from 33 rows | 1.3.3 |
 | [#3665](https://github.com/ashhart/TensorFold/pull/3665) | DFlash2 part 5: `serve` runs Qwen3.8-27B with its DFlash2 drafter on HIP | 1.3.4 |
 | [#3918](https://github.com/ashhart/TensorFold/pull/3918) | DFlash2 part 6: a drafted round's holds run only the rows their drafts need | 1.3.4 |
-| [#4754](https://github.com/ashhart/TensorFold/pull/4754) | a drafted round's rows share one read of a stream's keys and values, with #4673's score half | next release |
-| [#4207](https://github.com/ashhart/TensorFold/pull/4207) | Qwen prompts take the policy's 4,096-row prompt step on a lone RDNA 3.5 iGPU | next release |
-| [#4633](https://github.com/ashhart/TensorFold/pull/4633) | Inkling 2 attention kernels for HIP, the first slice of Inkling 2 Mini on gfx1151 | next release |
+| [#4754](https://github.com/ashhart/TensorFold/pull/4754) | a drafted round's rows share one read of a stream's keys and values, with #4673's score half | 1.3.5 |
+| [#4207](https://github.com/ashhart/TensorFold/pull/4207) | Qwen prompts take the policy's 4,096-row prompt step on a lone RDNA 3.5 iGPU | 1.3.5 |
+| [#4633](https://github.com/ashhart/TensorFold/pull/4633) | Inkling 2 attention kernels for HIP, the first slice of Inkling 2 Mini on gfx1151 | 1.3.5 |
+| [#5369](https://github.com/ashhart/TensorFold/pull/5369) | tiny-inkling2-mini config and model header fixtures, so kernels are checked at a second geometry | next release |
+| [#5034](https://github.com/ashhart/TensorFold/pull/5034) | Inkling 2 Mini's serve flags HIP cannot run are refused before any load | next release |
+| [#5031](https://github.com/ashhart/TensorFold/pull/5031) | Inkling 2 Mini's text weights load on one HIP rank, through CUDA's loader made generic | next release |
+
+In progress: Inkling 2 Mini on HIP (gfx1151), slice by slice under the maintainer's rules. Each operation has a named
+HIP baseline order, every faster kernel gives that baseline's bytes exactly, and every kernel follows the checkpoint's
+config or refuses by name. Four of its pull requests are merged (above). In review:
+- [#4994](https://github.com/ashhart/TensorFold/pull/4994): the routed experts (NVFP4 and MXFP8) under HIP-DOT-Q4, the dot order the maintainer chose as the HIP column's serial baseline.
+- [#5499](https://github.com/ashhart/TensorFold/pull/5499): attention at each layer's relative-bias extent, from the config.
+
+Also in review: [#5192](https://github.com/ashhart/TensorFold/pull/5192), a HIP prompt tile row whose scores are all NaN gives NaN (part of [#1821](https://github.com/ashhart/TensorFold/issues/1821)).
 
 Proposed in an issue, landed by the maintainer:
 - [#3765](https://github.com/ashhart/TensorFold/issues/3765): fetch-inactive on prompt attention's `v_permlane16`, which drops a copy the tile never needs; cold prompts are 1.5% to 2.7% faster at 131K to 261K tokens on both checkpoints, with the same bits. Landed as [#4080](https://github.com/ashhart/TensorFold/pull/4080), 1.3.2.
