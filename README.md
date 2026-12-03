@@ -8,10 +8,12 @@ Every change I ship keeps the output byte-identical: the same tokens and the sam
 - kernel traces;
 - the project's kernel contract, with launch records taken from the release toolchain.
 
-## TensorFold: 40 merged pull requests
+## TensorFold: 48 merged pull requests
 
-Highlights:
+### Highlights
 
+- **[#4993](https://github.com/ashhart/TensorFold/pull/4993): a stream count whose rounds run over twice the load-time table gets its plain price in its first rounds (fixes [#3939](https://github.com/ashhart/TensorFold/issues/3939)).**
+  - First drafted batches of four streams on Qwen3.6-35B-A3B run 24% faster at 32K, 47% faster at 64K, and 61% faster at 131K tokens of context, with the same tokens (next release).
 - **[#1694](https://github.com/ashhart/TensorFold/pull/1694): wide stream rounds reuse cached weights.**
   - Qwen3.8-27B serving is +31% faster at 8 streams and +47% at 16 on gfx1151, with the same tokens.
   - An independent run on RDNA2 (gfx1030) measured +11.6% at 8 streams.
@@ -41,6 +43,27 @@ Highlights:
   - Prompts take 5-6% less time on Qwen3.8-27B and 6-10% less on Qwen3.6-35B-A3B, with the same bytes.
 - **[#1830](https://github.com/ashhart/TensorFold/pull/1830): shared rounds timed at the served streams.**
   - Multi-stream drafting no longer drops into a slower mode (fixes #1695, 1.2.2).
+
+### In progress: Inkling 2 Mini on HIP (gfx1151)
+
+Porting Thinking Machines' Inkling 2 Mini (26.4B MoE, 5.4B active, 3-pass looped core) natively to TensorFold's HIP backend slice by slice under [#4265](https://github.com/ashhart/TensorFold/issues/4265) and [#4274](https://github.com/ashhart/TensorFold/issues/4274). Each operation has a named HIP baseline (`HIP-DOT-Q4` for dense/expert/unembed dots, `W32` orders for norms and loop gates), every faster kernel matches its baseline bit for bit, and every kernel follows the checkpoint's config or refuses by name.
+
+- **10 slices merged on `main`**: attention ([#4633](https://github.com/ashhart/TensorFold/pull/4633), [#5499](https://github.com/ashhart/TensorFold/pull/5499)), `tiny-inkling2-mini` fixtures ([#5369](https://github.com/ashhart/TensorFold/pull/5369)), serve-flag refusals ([#5034](https://github.com/ashhart/TensorFold/pull/5034)), text weights loader ([#5031](https://github.com/ashhart/TensorFold/pull/5031)), loop kernels ([#5012](https://github.com/ashhart/TensorFold/pull/5012)), NVFP4/MXFP8 routed experts ([#4994](https://github.com/ashhart/TensorFold/pull/4994)), per-stream state and prompt snapshots ([#5728](https://github.com/ashhart/TensorFold/pull/5728)), dense projections ([#5797](https://github.com/ashhart/TensorFold/pull/5797)), and logits ([#5800](https://github.com/ashhart/TensorFold/pull/5800)).
+- **In review (final two kernel-contract slices)**:
+  - [#5809](https://github.com/ashhart/TensorFold/pull/5809): short convolutions, conv-state rewind, and MoE router under named baselines.
+  - [#5813](https://github.com/ashhart/TensorFold/pull/5813): embedding norm and attention residuals under `HIP-RMS-W32` and `HIP-RETRIEVE-W32`.
+- **Verified locally, queued behind #5813**: full forward pass, native `serve` lane adapter and prompt cache, byte-exact HIP Graph and kernel optimizations, DSpark speculative drafter, 23-layer BF16 vision tower, and 64K served receipt on gfx1151 (`43.6 tok/s` at 1 stream and `105.2 tok/s` aggregate at 4 streams in code with DSpark, bit-exact under `HIP-DOT-Q4`).
+
+### Done: DFlash2 speculative decoding on HIP for Qwen3.8-27B
+
+Six chained PRs, all merged ([#2314](https://github.com/ashhart/TensorFold/pull/2314), [#2477](https://github.com/ashhart/TensorFold/pull/2477), [#2545](https://github.com/ashhart/TensorFold/pull/2545), [#2726](https://github.com/ashhart/TensorFold/pull/2726), [#3665](https://github.com/ashhart/TensorFold/pull/3665), [#3918](https://github.com/ashhart/TensorFold/pull/3918)); parts 1 and 2 ship in 1.2.5, part 3 in 1.2.6, part 4 in 1.2.8, and parts 5 and 6, the serving wiring and depth control for shared rounds, in 1.3.4: at one stream and temperature 0, `serve` decodes Qwen3.8-27B 2.25x faster in code and 1.87x in chat. Measured locally, the whole chain decodes 2.5x faster in code and 2x in chat at one stream, with the same tokens.
+
+### Proposed in an issue, landed by the maintainer
+
+- [#3765](https://github.com/ashhart/TensorFold/issues/3765): fetch-inactive on prompt attention's `v_permlane16`, which drops a copy the tile never needs; cold prompts are 1.5% to 2.7% faster at 131K to 261K tokens on both checkpoints, with the same bits. Landed as [#4080](https://github.com/ashhart/TensorFold/pull/4080), 1.3.2.
+- [#4061](https://github.com/ashhart/TensorFold/issues/4061): a Qwen engine with no MTP head gets a plain price for its shared rounds; in a local prototype four streams with copies run 10% to 43% faster on Qwen3.8-27B at 8K to 131K tokens of context, and 12% to 42% faster from 32K on Qwen3.6-35B-A3B served without MTP drafts, with the same tokens. Landed as [#4312](https://github.com/ashhart/TensorFold/pull/4312), 1.3.3.
+
+### All 48 merged pull requests
 
 | PR | Change | Release |
 |---|---|---|
@@ -81,26 +104,14 @@ Highlights:
 | [#4754](https://github.com/ashhart/TensorFold/pull/4754) | a drafted round's rows share one read of a stream's keys and values, with #4673's score half | 1.3.5 |
 | [#4207](https://github.com/ashhart/TensorFold/pull/4207) | Qwen prompts take the policy's 4,096-row prompt step on a lone RDNA 3.5 iGPU | 1.3.5 |
 | [#4633](https://github.com/ashhart/TensorFold/pull/4633) | Inkling 2 attention kernels for HIP, the first slice of Inkling 2 Mini on gfx1151 | 1.3.5 |
-| [#5369](https://github.com/ashhart/TensorFold/pull/5369) | tiny-inkling2-mini config and model header fixtures, so kernels are checked at a second geometry | next release |
-| [#5034](https://github.com/ashhart/TensorFold/pull/5034) | Inkling 2 Mini's serve flags HIP cannot run are refused before any load | next release |
-| [#5031](https://github.com/ashhart/TensorFold/pull/5031) | Inkling 2 Mini's text weights load on one HIP rank, through CUDA's loader made generic | next release |
-
-In progress: Inkling 2 Mini on HIP (gfx1151), slice by slice under the maintainer's rules. Each operation has a named
-HIP baseline order, every faster kernel gives that baseline's bytes exactly, and every kernel follows the checkpoint's
-config or refuses by name. Four of its pull requests are merged (above). In review:
-- [#4994](https://github.com/ashhart/TensorFold/pull/4994): the routed experts (NVFP4 and MXFP8) under HIP-DOT-Q4, the dot order the maintainer chose as the HIP column's serial baseline.
-- [#5499](https://github.com/ashhart/TensorFold/pull/5499): attention at each layer's relative-bias extent, from the config.
-
-Also in review: [#5192](https://github.com/ashhart/TensorFold/pull/5192), a HIP prompt tile row whose scores are all NaN gives NaN (part of [#1821](https://github.com/ashhart/TensorFold/issues/1821)).
-
-Proposed in an issue, landed by the maintainer:
-- [#3765](https://github.com/ashhart/TensorFold/issues/3765): fetch-inactive on prompt attention's `v_permlane16`, which drops a copy the tile never needs; cold prompts are 1.5% to 2.7% faster at 131K to 261K tokens on both checkpoints, with the same bits. Landed as [#4080](https://github.com/ashhart/TensorFold/pull/4080), 1.3.2.
-- [#4061](https://github.com/ashhart/TensorFold/issues/4061): a Qwen engine with no MTP head gets a plain price for its shared rounds; in a local prototype four streams with copies run 10% to 43% faster on Qwen3.8-27B at 8K to 131K tokens of context, and 12% to 42% faster from 32K on Qwen3.6-35B-A3B served without MTP drafts, with the same tokens. Landed as [#4312](https://github.com/ashhart/TensorFold/pull/4312), 1.3.3.
-
-Proposed, issue first:
-- [#3939](https://github.com/ashhart/TensorFold/issues/3939): a stream count's shared rounds get their plain price in the count's first rounds instead of its 128th; in a local prototype the first drafted batches of four streams on Qwen3.6-35B-A3B run 8% to 88% faster at 2K to 131K tokens of context, with the same tokens.
-
-Done: DFlash2 speculative decoding on HIP for Qwen3.8-27B, as six chained PRs, all merged
-([#2314](https://github.com/ashhart/TensorFold/pull/2314), [#2477](https://github.com/ashhart/TensorFold/pull/2477),
-[#2545](https://github.com/ashhart/TensorFold/pull/2545), [#2726](https://github.com/ashhart/TensorFold/pull/2726), [#3665](https://github.com/ashhart/TensorFold/pull/3665), [#3918](https://github.com/ashhart/TensorFold/pull/3918)); parts 1 and 2 ship in 1.2.5, part 3 in 1.2.6, part 4 in 1.2.8, and parts 5 and 6, the serving wiring and depth control for shared rounds, in 1.3.4: at one stream and temperature 0, `serve` decodes Qwen3.8-27B 2.25x faster in code and 1.87x in chat. Measured locally, the whole chain decodes 2.5x faster in code and 2x
-in chat at one stream, with the same tokens.
+| [#5369](https://github.com/ashhart/TensorFold/pull/5369) | tiny-inkling2-mini config and model header fixtures, so kernels are checked at a second geometry | 1.3.8 |
+| [#5034](https://github.com/ashhart/TensorFold/pull/5034) | Inkling 2 Mini's serve flags HIP cannot run are refused before any load | 1.3.8 |
+| [#5031](https://github.com/ashhart/TensorFold/pull/5031) | Inkling 2 Mini's text weights load on one HIP rank, through CUDA's loader made generic | 1.3.8 |
+| [#5012](https://github.com/ashhart/TensorFold/pull/5012) | Inkling 2 Mini's loop kernels (cross-pass message and message gate) at hidden 2,304 and 256 under named W32 baselines | 1.3.8 |
+| [#4994](https://github.com/ashhart/TensorFold/pull/4994) | Inkling 2's routed experts (NVFP4 and MXFP8) under `HIP-DOT-Q4`, the HIP column's serial dot baseline | 1.3.8 |
+| [#5499](https://github.com/ashhart/TensorFold/pull/5499) | Inkling 2's attention at each layer's relative-bias extent (128 and 256 beside Mini's 1,024) | 1.3.8 |
+| [#5728](https://github.com/ashhart/TensorFold/pull/5728) | Inkling 2 Mini's per-stream state and byte-exact prompt snapshots on one HIP rank | 1.3.8 |
+| [#5797](https://github.com/ashhart/TensorFold/pull/5797) | Inkling 2's dense bf16 projections under `HIP-DOT-Q4` and shared `inkling2_family` module | 1.3.8 |
+| [#5192](https://github.com/ashhart/TensorFold/pull/5192) | HIP prompt attention tile: a row with only NaN scores gives NaN as float64 does (refs #1821) | 1.3.8 |
+| [#5800](https://github.com/ashhart/TensorFold/pull/5800) | Inkling 2's logits under `HIP-DOT-Q4`, `HIP-SOFTCAP-Z`, and `HIP-TOP1` | next release |
+| [#4993](https://github.com/ashhart/TensorFold/pull/4993) | lanes: a stream count whose rounds run over twice the load-time table gets its plain price in its first rounds (fixes #3939) | next release |
