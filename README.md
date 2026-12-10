@@ -8,12 +8,18 @@ Every change I ship keeps the output byte-identical: the same tokens and the sam
 - kernel traces;
 - the project's kernel contract, with launch records taken from the release toolchain.
 
-## TensorFold: 48 merged pull requests
+## TensorFold: 63 merged pull requests
 
 ### Highlights
 
+- **[#7016](https://github.com/ashhart/TensorFold/pull/7016): shared HIP DFlash2 drafter via `hip_serve` wired onto Flash Next / Qwen4 (`1.4.2`).**
+  - Moves the DFlash2 drafter out of `qwen3_5` into `hip_serve` with causal mask support and HIP-graph-safe tap rings so `--drafter` serves Qwen4-35B-A3B on HIP with 0-bit exact output parity.
+- **[#6626](https://github.com/ashhart/TensorFold/pull/6626), [#6853](https://github.com/ashhart/TensorFold/pull/6853), [#7026](https://github.com/ashhart/TensorFold/pull/7026), [#7146](https://github.com/ashhart/TensorFold/pull/7146): wave32 TFQ v6 A8 Hadamard MoE kernels and Qwen4 serving on Flash Next (`1.4.0` to `1.4.1`).**
+  - Adds A16/A8 Hadamard wave32 MoE kernels under a byte-exact contract (`#6626`), burst-loaded tiles and rate-9 decode specialization (`#6853`), BM4 2-block staging raising `gu_a8` occupancy to 2 WGs/CU (`200 -> 178` VGPRs, `-44%` LDS, `-38.6%` instructions, `#7026`), and single-rank Qwen4 TFQ v6 sidecar MoE + raw BF16 PLE serving (`#7146`).
+- **[#6303](https://github.com/ashhart/TensorFold/pull/6303), [#7134](https://github.com/ashhart/TensorFold/pull/7134), [#7145](https://github.com/ashhart/TensorFold/pull/7145): Qwen4-35B-A3B checkpoint formats on HIP Flash Next (`1.4.1`).**
+  - Admits `mlx-q4g64` (`#6303`), HuggingFace `model.language_model` BF16 dense + host-LUT FP8 PLE (`#7134`), and routed ModelOpt NVFP4 experts (`#7145`) with wave32 contracts.
 - **[#4993](https://github.com/ashhart/TensorFold/pull/4993): a stream count whose rounds run over twice the load-time table gets its plain price in its first rounds (fixes [#3939](https://github.com/ashhart/TensorFold/issues/3939)).**
-  - First drafted batches of four streams on Qwen3.6-35B-A3B run 24% faster at 32K, 47% faster at 64K, and 61% faster at 131K tokens of context, with the same tokens (next release).
+  - First drafted batches of four streams on Qwen3.6-35B-A3B run 24% faster at 32K, 47% faster at 64K, and 61% faster at 131K tokens of context, with the same tokens (1.3.9).
 - **[#1694](https://github.com/ashhart/TensorFold/pull/1694): wide stream rounds reuse cached weights.**
   - Qwen3.8-27B serving is +31% faster at 8 streams and +47% at 16 on gfx1151, with the same tokens.
   - An independent run on RDNA2 (gfx1030) measured +11.6% at 8 streams.
@@ -44,26 +50,30 @@ Every change I ship keeps the output byte-identical: the same tokens and the sam
 - **[#1830](https://github.com/ashhart/TensorFold/pull/1830): shared rounds timed at the served streams.**
   - Multi-stream drafting no longer drops into a slower mode (fixes #1695, 1.2.2).
 
+### In review: Tree-speculative DFlash2 and `m=5..8` decode cliff on HIP (gfx1151)
+
+Two independent PRs (zero overlapping files) targeting lossless double-digit speedup on Qwen4-35B-A3B TFQ-Ultra 4.50bpw + DFlash2-RadixArk with 0 spills and 0 scratch across `gfx1030`, `gfx1100`, `gfx1151`, and `gfx1201`:
+
+- **[#7433](https://github.com/ashhart/TensorFold/pull/7433)**: `affine_dot2_stream R=8 CB=2`, `dense dot2_dec4` for `m=5..16, n<=128`, and separate `TFQ6 MoE BM8` kernels dispatched only for `rows >= 5`. Cuts `rows=5..8` forward latency by `-6.4` to `-6.7 ms` per round with zero regression on `rows <= 4` (`+15.3%` on 3.1K-context serving and `+3.9%` on linear DFlash2 standalone).
+- **[#7434](https://github.com/ashhart/TensorFold/pull/7434)**: tree-speculative DFlash2 verification and non-prefix keep on Flash Next (best-first `draft_tree`, `Landing` calibration, sparse-snapshot GDN, single-launch path-indexed replay, LDS-backed tree Conv1D, ancestor-pooled indexer, and byte-exact GPU tests). Combined with `#7433` on gfx1151, `fib-raw` reaches `113.25 tok/s` (`+20.5%` vs linear DFlash2, `2.42x` vs plain), `long-ctx-2300` `+18.1%`, `code-greedy` `+12.3%`, `chat-sampled` (`T=0.7`) `+5.3%`, and `chat-greedy` `+4.1%`, all 0-bit exact.
+
 ### In progress: Inkling 2 Mini on HIP (gfx1151)
 
 Porting Thinking Machines' Inkling 2 Mini (26.4B MoE, 5.4B active, 3-pass looped core) natively to TensorFold's HIP backend slice by slice under [#4265](https://github.com/ashhart/TensorFold/issues/4265) and [#4274](https://github.com/ashhart/TensorFold/issues/4274). Each operation has a named HIP baseline (`HIP-DOT-Q4` for dense/expert/unembed dots, `W32` orders for norms and loop gates), every faster kernel matches its baseline bit for bit, and every kernel follows the checkpoint's config or refuses by name.
 
-- **10 slices merged on `main`**: attention ([#4633](https://github.com/ashhart/TensorFold/pull/4633), [#5499](https://github.com/ashhart/TensorFold/pull/5499)), `tiny-inkling2-mini` fixtures ([#5369](https://github.com/ashhart/TensorFold/pull/5369)), serve-flag refusals ([#5034](https://github.com/ashhart/TensorFold/pull/5034)), text weights loader ([#5031](https://github.com/ashhart/TensorFold/pull/5031)), loop kernels ([#5012](https://github.com/ashhart/TensorFold/pull/5012)), NVFP4/MXFP8 routed experts ([#4994](https://github.com/ashhart/TensorFold/pull/4994)), per-stream state and prompt snapshots ([#5728](https://github.com/ashhart/TensorFold/pull/5728)), dense projections ([#5797](https://github.com/ashhart/TensorFold/pull/5797)), and logits ([#5800](https://github.com/ashhart/TensorFold/pull/5800)).
-- **In review (final two kernel-contract slices)**:
-  - [#5809](https://github.com/ashhart/TensorFold/pull/5809): short convolutions, conv-state rewind, and MoE router under named baselines.
-  - [#5813](https://github.com/ashhart/TensorFold/pull/5813): embedding norm and attention residuals under `HIP-RMS-W32` and `HIP-RETRIEVE-W32`.
-- **Verified locally, queued behind #5813**: full forward pass, native `serve` lane adapter and prompt cache, byte-exact HIP Graph and kernel optimizations, DSpark speculative drafter, 23-layer BF16 vision tower, and 64K served receipt on gfx1151 (`43.6 tok/s` at 1 stream and `105.2 tok/s` aggregate at 4 streams in code with DSpark, bit-exact under `HIP-DOT-Q4`).
+- **All 12 kernel-contract slices merged on `main`**: attention ([#4633](https://github.com/ashhart/TensorFold/pull/4633), [#5499](https://github.com/ashhart/TensorFold/pull/5499)), `tiny-inkling2-mini` fixtures ([#5369](https://github.com/ashhart/TensorFold/pull/5369)), serve-flag refusals ([#5034](https://github.com/ashhart/TensorFold/pull/5034)), text weights loader ([#5031](https://github.com/ashhart/TensorFold/pull/5031)), loop kernels ([#5012](https://github.com/ashhart/TensorFold/pull/5012)), NVFP4/MXFP8 routed experts ([#4994](https://github.com/ashhart/TensorFold/pull/4994)), per-stream state and prompt snapshots ([#5728](https://github.com/ashhart/TensorFold/pull/5728)), dense projections ([#5797](https://github.com/ashhart/TensorFold/pull/5797)), logits ([#5800](https://github.com/ashhart/TensorFold/pull/5800)), short convolutions/rewind/router ([#5809](https://github.com/ashhart/TensorFold/pull/5809)), and embedding norm and attention residuals ([#5813](https://github.com/ashhart/TensorFold/pull/5813)).
+- **Verified locally, queued next**: full forward pass, native `serve` lane adapter and prompt cache, byte-exact HIP Graph and kernel optimizations, DSpark speculative drafter, 23-layer BF16 vision tower, and 64K served receipt on gfx1151 (`43.6 tok/s` at 1 stream and `105.2 tok/s` aggregate at 4 streams in code with DSpark, bit-exact under `HIP-DOT-Q4`).
 
-### Done: DFlash2 speculative decoding on HIP for Qwen3.8-27B
+### Done: DFlash2 speculative decoding on HIP for Qwen3.8-27B and Qwen4
 
-Six chained PRs, all merged ([#2314](https://github.com/ashhart/TensorFold/pull/2314), [#2477](https://github.com/ashhart/TensorFold/pull/2477), [#2545](https://github.com/ashhart/TensorFold/pull/2545), [#2726](https://github.com/ashhart/TensorFold/pull/2726), [#3665](https://github.com/ashhart/TensorFold/pull/3665), [#3918](https://github.com/ashhart/TensorFold/pull/3918)); parts 1 and 2 ship in 1.2.5, part 3 in 1.2.6, part 4 in 1.2.8, and parts 5 and 6, the serving wiring and depth control for shared rounds, in 1.3.4: at one stream and temperature 0, `serve` decodes Qwen3.8-27B 2.25x faster in code and 1.87x in chat. Measured locally, the whole chain decodes 2.5x faster in code and 2x in chat at one stream, with the same tokens.
+Six chained PRs on `qwen3_5` ([#2314](https://github.com/ashhart/TensorFold/pull/2314), [#2477](https://github.com/ashhart/TensorFold/pull/2477), [#2545](https://github.com/ashhart/TensorFold/pull/2545), [#2726](https://github.com/ashhart/TensorFold/pull/2726), [#3665](https://github.com/ashhart/TensorFold/pull/3665), [#3918](https://github.com/ashhart/TensorFold/pull/3918)) plus shared `hip_serve` drafter wiring onto Flash Next / Qwen4 ([#7016](https://github.com/ashhart/TensorFold/pull/7016), 1.4.2): at one stream and temperature 0, `serve` decodes Qwen3.8-27B 2.25x faster in code and 1.87x in chat (1.3.4) and Qwen4-35B-A3B TFQ-Ultra 4.50bpw 2.01x faster in code with linear chains (`1.4.2`), with the same tokens.
 
 ### Proposed in an issue, landed by the maintainer
 
 - [#3765](https://github.com/ashhart/TensorFold/issues/3765): fetch-inactive on prompt attention's `v_permlane16`, which drops a copy the tile never needs; cold prompts are 1.5% to 2.7% faster at 131K to 261K tokens on both checkpoints, with the same bits. Landed as [#4080](https://github.com/ashhart/TensorFold/pull/4080), 1.3.2.
 - [#4061](https://github.com/ashhart/TensorFold/issues/4061): a Qwen engine with no MTP head gets a plain price for its shared rounds; in a local prototype four streams with copies run 10% to 43% faster on Qwen3.8-27B at 8K to 131K tokens of context, and 12% to 42% faster from 32K on Qwen3.6-35B-A3B served without MTP drafts, with the same tokens. Landed as [#4312](https://github.com/ashhart/TensorFold/pull/4312), 1.3.3.
 
-### All 48 merged pull requests
+### All 63 merged pull requests
 
 | PR | Change | Release |
 |---|---|---|
@@ -113,5 +123,20 @@ Six chained PRs, all merged ([#2314](https://github.com/ashhart/TensorFold/pull/
 | [#5728](https://github.com/ashhart/TensorFold/pull/5728) | Inkling 2 Mini's per-stream state and byte-exact prompt snapshots on one HIP rank | 1.3.8 |
 | [#5797](https://github.com/ashhart/TensorFold/pull/5797) | Inkling 2's dense bf16 projections under `HIP-DOT-Q4` and shared `inkling2_family` module | 1.3.8 |
 | [#5192](https://github.com/ashhart/TensorFold/pull/5192) | HIP prompt attention tile: a row with only NaN scores gives NaN as float64 does (refs #1821) | 1.3.8 |
-| [#5800](https://github.com/ashhart/TensorFold/pull/5800) | Inkling 2's logits under `HIP-DOT-Q4`, `HIP-SOFTCAP-Z`, and `HIP-TOP1` | next release |
-| [#4993](https://github.com/ashhart/TensorFold/pull/4993) | lanes: a stream count whose rounds run over twice the load-time table gets its plain price in its first rounds (fixes #3939) | next release |
+| [#5800](https://github.com/ashhart/TensorFold/pull/5800) | Inkling 2's logits under `HIP-DOT-Q4`, `HIP-SOFTCAP-Z`, and `HIP-TOP1` | 1.3.9 |
+| [#4993](https://github.com/ashhart/TensorFold/pull/4993) | lanes: a stream count whose rounds run over twice the load-time table gets its plain price in its first rounds (fixes #3939) | 1.3.9 |
+| [#5809](https://github.com/ashhart/TensorFold/pull/5809) | Inkling 2's short convolutions, conv-state rewind, and MoE router under named baselines | 1.3.9 |
+| [#6626](https://github.com/ashhart/TensorFold/pull/6626) | wave32 TFQ v6 A16/A8 Hadamard MoE kernels and byte-exact kernel contract | 1.4.0 |
+| [#6307](https://github.com/ashhart/TensorFold/pull/6307) | Flash Next group-8 sparse attention specialization (`sparse_lanes8`) | 1.4.0 |
+| [#5813](https://github.com/ashhart/TensorFold/pull/5813) | Inkling 2's embedding norm and attention residuals under `HIP-RMS-W32`, `HIP-RETRIEVE-W32`, `HIP-NORM-W`, and `HIP-AR-SHARES` | 1.4.0 |
+| [#6332](https://github.com/ashhart/TensorFold/pull/6332) | wave32 BF16 decode kernels (1 row and 2-4 rows) bit-equal to `dense_gemm_block` | 1.4.0 |
+| [#6853](https://github.com/ashhart/TensorFold/pull/6853) | burst-load TFQ6 MoE tiles and specialize rate-9 decode | 1.4.0 |
+| [#6972](https://github.com/ashhart/TensorFold/pull/6972) | bind lane threads via `hipSetDevice`, log HIP error names, and stop caching failed binds | 1.4.1 |
+| [#6303](https://github.com/ashhart/TensorFold/pull/6303) | admit Qwen4-35B-A3B `mlx-q4g64` checkpoints on Flash Next | 1.4.1 |
+| [#7026](https://github.com/ashhart/TensorFold/pull/7026) | raise TFQ6 MoE `gu_a8` occupancy to 2 WGs/CU with BM4 2-bc staging | 1.4.1 |
+| [#7134](https://github.com/ashhart/TensorFold/pull/7134) | HF `model.language_model` prefix, stored BF16 dense projections, and host-LUT FP8 PLE on Flash Next | 1.4.1 |
+| [#7146](https://github.com/ashhart/TensorFold/pull/7146) | wire Qwen4 TFQ v6 sidecar MoE and raw BF16 PLE serving on Flash Next | 1.4.1 |
+| [#7128](https://github.com/ashhart/TensorFold/pull/7128) | specialize row count and widen prefetch in `tf_router_bf16` | 1.4.1 |
+| [#7129](https://github.com/ashhart/TensorFold/pull/7129) | group `linear_attn` qkv+z when a/b are dense and keep RDNA3.5 8-bit CB=2 at `m<=4` | 1.4.1 |
+| [#7145](https://github.com/ashhart/TensorFold/pull/7145) | routed ModelOpt NVFP4 experts for Flash Next with verified wave32 contracts | 1.4.1 |
+| [#7016](https://github.com/ashhart/TensorFold/pull/7016) | share HIP DFlash2 drafter via `hip_serve` and wire `--drafter` on Flash Next / Qwen4 | 1.4.2 |
