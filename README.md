@@ -8,10 +8,18 @@ Every change I ship keeps the output byte-identical: the same tokens and the sam
 - kernel traces;
 - the project's kernel contract, with launch records taken from the release toolchain.
 
-## TensorFold: 63 merged pull requests
+## TensorFold: 84 landed pull requests
 
 ### Highlights
 
+- **[#8057](https://github.com/ashhart/TensorFold/pull/8057) (carried via [#10217](https://github.com/ashhart/TensorFold/pull/10217)) and [#7903](https://github.com/ashhart/TensorFold/pull/7903): exact FP32 Flash Next indexer scores and striped selection on gfx1151 (`1.4.3`, `1.4.6`).**
+  - Transposes exact FP32 score loads (`#7903`), then widens workgroups to 64 pooled keys with 8-lane local XOR-16/8 plus DPP XOR-4/2/1 folds and contiguous striped `tf_fn_idx_select` (`#8057`/`#10217`). Standalone `#8057` cuts 261K TTFT by `-31.45 s` (`-13.86%`) on Qwen4-35B-A3B TFQ-Ultra 4.50bpw and `-31.42 s` (`-14.38%`) on Swift-Qwen4-35B-A3B MLX-4bit, with `+2.6%` to `+5.2%` faster decode and 0-bit exact output parity.
+- **[#7433](https://github.com/ashhart/TensorFold/pull/7433), [#7434](https://github.com/ashhart/TensorFold/pull/7434), [#7550](https://github.com/ashhart/TensorFold/pull/7550): tree-speculative DFlash2 verification and `m=5..8` decode cliff on HIP Flash Next (`1.4.3`).**
+  - Adds `affine_dot2_stream R=8 CB=2`, `dense dot2_dec4`, and `TFQ6 MoE BM8` for `rows >= 5` (`#7433`, cutting `rows=5..8` forward latency by `-6.4` to `-6.7 ms` per round), lossless tree-speculative DFlash2 verification and non-prefix keep (`#7434`, reaching `113.25 tok/s` on `fib-raw`, `+20.5%` vs linear DFlash2, `2.42x` vs plain), and shortlist `lm_head`, top-k tail merge, and frame graph capture (`#7550`), all 0-bit exact.
+- **[#7439](https://github.com/ashhart/TensorFold/pull/7439), [#7454](https://github.com/ashhart/TensorFold/pull/7454), [#7885](https://github.com/ashhart/TensorFold/pull/7885), [#8056](https://github.com/ashhart/TensorFold/pull/8056) and [#7456](https://github.com/ashhart/TensorFold/pull/7456), [#7603](https://github.com/ashhart/TensorFold/pull/7603), [#7884](https://github.com/ashhart/TensorFold/pull/7884): 0-bit exact TFQ6 MoE INT8 WMMA prefill and LDS-overlapped A8 decode on gfx1151 (`1.4.3`, `1.4.6`).**
+  - Adds 0-bit exact INT8 WMMA prefill (`#7439`), fused A8 pre-quantization with 2x8 wave tiling (`#7454`), vectorized activation staging (`#7885`, `-4.05 s` 128K TTFT), and two-panel weight reuse (`#8056`, `-2.52 s` at 128K and `-5.14 s` at 261K TTFT); on decode, unifies gate+up (`#7456`), coalesces weights through LDS (`#7603`), and overlaps loads with LDS gathers (`#7884`, `+7.3%` to `+8.5%` 128K decode), all with identical token and logit hashes.
+- **[#7883](https://github.com/ashhart/TensorFold/pull/7883), [#7892](https://github.com/ashhart/TensorFold/pull/7892), [#8058](https://github.com/ashhart/TensorFold/pull/8058) (carried via [#10287](https://github.com/ashhart/TensorFold/pull/10287)), [#8039](https://github.com/ashhart/TensorFold/pull/8039): long-context Qwen4 prefill tiles, DeltaNet LDS bank interleaving, and bit-exact GDN determinism (`1.4.6`, `1.4.9`).**
+  - Restores reciprocal-first GDN SiLU rounding across Flash Next windows so DFlash2 stays bit-exact (`#8039`), pairs gfx1151 affine WMMA prefill row tiles (`#8058`/`#10287`, `-2.40 s` 128K and `-4.82 s` 261K Swift TTFT), splits narrow 8-bit prefill tiles across 16 waves (`#7892`, `-1.83 s` 128K Ultra TTFT), and interleaves DeltaNet prompt panels across LDS banks (`#7883`, `-4.16 s` 128K Ultra TTFT).
 - **[#7016](https://github.com/ashhart/TensorFold/pull/7016): shared HIP DFlash2 drafter via `hip_serve` wired onto Flash Next / Qwen4 (`1.4.2`).**
   - Moves the DFlash2 drafter out of `qwen3_5` into `hip_serve` with causal mask support and HIP-graph-safe tap rings so `--drafter` serves Qwen4-35B-A3B on HIP with 0-bit exact output parity.
 - **[#6626](https://github.com/ashhart/TensorFold/pull/6626), [#6853](https://github.com/ashhart/TensorFold/pull/6853), [#7026](https://github.com/ashhart/TensorFold/pull/7026), [#7146](https://github.com/ashhart/TensorFold/pull/7146): wave32 TFQ v6 A8 Hadamard MoE kernels and Qwen4 serving on Flash Next (`1.4.0` to `1.4.1`).**
@@ -50,12 +58,12 @@ Every change I ship keeps the output byte-identical: the same tokens and the sam
 - **[#1830](https://github.com/ashhart/TensorFold/pull/1830): shared rounds timed at the served streams.**
   - Multi-stream drafting no longer drops into a slower mode (fixes #1695, 1.2.2).
 
-### In review: Tree-speculative DFlash2 and `m=5..8` decode cliff on HIP (gfx1151)
+### In review: Flash Next sparse attention and stream decode on HIP (gfx1151)
 
-Two independent PRs (zero overlapping files) targeting lossless double-digit speedup on Qwen4-35B-A3B TFQ-Ultra 4.50bpw + DFlash2-RadixArk with 0 spills and 0 scratch across `gfx1030`, `gfx1100`, `gfx1151`, and `gfx1201`:
+Two open PRs targeting long-context Qwen4-35B-A3B serving on `gfx1151` with 0-bit exact output parity and 0 scratch across `gfx1030`, `gfx1100`, `gfx1151`, and `gfx1201`:
 
-- **[#7433](https://github.com/ashhart/TensorFold/pull/7433)**: `affine_dot2_stream R=8 CB=2`, `dense dot2_dec4` for `m=5..16, n<=128`, and separate `TFQ6 MoE BM8` kernels dispatched only for `rows >= 5`. Cuts `rows=5..8` forward latency by `-6.4` to `-6.7 ms` per round with zero regression on `rows <= 4` (`+15.3%` on 3.1K-context serving and `+3.9%` on linear DFlash2 standalone).
-- **[#7434](https://github.com/ashhart/TensorFold/pull/7434)**: tree-speculative DFlash2 verification and non-prefix keep on Flash Next (best-first `draft_tree`, `Landing` calibration, sparse-snapshot GDN, single-launch path-indexed replay, LDS-backed tree Conv1D, ancestor-pooled indexer, and byte-exact GPU tests). Combined with `#7433` on gfx1151, `fib-raw` reaches `113.25 tok/s` (`+20.5%` vs linear DFlash2, `2.42x` vs plain), `long-ctx-2300` `+18.1%`, `code-greedy` `+12.3%`, `chat-sampled` (`T=0.7`) `+5.3%`, and `chat-greedy` `+4.1%`, all 0-bit exact.
+- **[#7886](https://github.com/ashhart/TensorFold/pull/7886)**: overlaps Flash Next sparse K gathers ahead of the LDS reuse barrier, groups 4 neighboring parts per KV head for L2 reuse, and unrolls the 16-part `tf_fn_sparse_merge` (`-4.87` to `-5.15 s` 128K TTFT on Qwen4-35B-A3B TFQ-Ultra 4.50bpw, 0-bit exact).
+- **[#7891](https://github.com/ashhart/TensorFold/pull/7891)**: specializes full `R4` and `R8` affine stream rounds on `gfx1151` (`+2.72%` 128K decode on equal-work Qwen4-35B-A3B + DFlash2 pairs, 0-bit exact).
 
 ### In progress: Inkling 2 Mini on HIP (gfx1151)
 
@@ -66,14 +74,14 @@ Porting Thinking Machines' Inkling 2 Mini (26.4B MoE, 5.4B active, 3-pass looped
 
 ### Done: DFlash2 speculative decoding on HIP for Qwen3.8-27B and Qwen4
 
-Six chained PRs on `qwen3_5` ([#2314](https://github.com/ashhart/TensorFold/pull/2314), [#2477](https://github.com/ashhart/TensorFold/pull/2477), [#2545](https://github.com/ashhart/TensorFold/pull/2545), [#2726](https://github.com/ashhart/TensorFold/pull/2726), [#3665](https://github.com/ashhart/TensorFold/pull/3665), [#3918](https://github.com/ashhart/TensorFold/pull/3918)) plus shared `hip_serve` drafter wiring onto Flash Next / Qwen4 ([#7016](https://github.com/ashhart/TensorFold/pull/7016), 1.4.2): at one stream and temperature 0, `serve` decodes Qwen3.8-27B 2.25x faster in code and 1.87x in chat (1.3.4) and Qwen4-35B-A3B TFQ-Ultra 4.50bpw 2.01x faster in code with linear chains (`1.4.2`), with the same tokens.
+Six chained PRs on `qwen3_5` ([#2314](https://github.com/ashhart/TensorFold/pull/2314), [#2477](https://github.com/ashhart/TensorFold/pull/2477), [#2545](https://github.com/ashhart/TensorFold/pull/2545), [#2726](https://github.com/ashhart/TensorFold/pull/2726), [#3665](https://github.com/ashhart/TensorFold/pull/3665), [#3918](https://github.com/ashhart/TensorFold/pull/3918)) plus shared `hip_serve` drafter wiring onto Flash Next / Qwen4 ([#7016](https://github.com/ashhart/TensorFold/pull/7016), 1.4.2) and lossless tree-speculative verification with non-prefix keep ([#7434](https://github.com/ashhart/TensorFold/pull/7434), 1.4.3): at one stream and temperature 0, `serve` decodes Qwen3.8-27B 2.25x faster in code and 1.87x in chat (1.3.4), and Qwen4-35B-A3B TFQ-Ultra 4.50bpw up to 2.42x faster vs plain with tree verification (`1.4.3`), with the same tokens.
 
 ### Proposed in an issue, landed by the maintainer
 
 - [#3765](https://github.com/ashhart/TensorFold/issues/3765): fetch-inactive on prompt attention's `v_permlane16`, which drops a copy the tile never needs; cold prompts are 1.5% to 2.7% faster at 131K to 261K tokens on both checkpoints, with the same bits. Landed as [#4080](https://github.com/ashhart/TensorFold/pull/4080), 1.3.2.
 - [#4061](https://github.com/ashhart/TensorFold/issues/4061): a Qwen engine with no MTP head gets a plain price for its shared rounds; in a local prototype four streams with copies run 10% to 43% faster on Qwen3.8-27B at 8K to 131K tokens of context, and 12% to 42% faster from 32K on Qwen3.6-35B-A3B served without MTP drafts, with the same tokens. Landed as [#4312](https://github.com/ashhart/TensorFold/pull/4312), 1.3.3.
 
-### All 63 merged pull requests
+### All 84 landed pull requests (82 merged directly, 2 via author-preserving carry)
 
 | PR | Change | Release |
 |---|---|---|
@@ -140,3 +148,24 @@ Six chained PRs on `qwen3_5` ([#2314](https://github.com/ashhart/TensorFold/pull
 | [#7129](https://github.com/ashhart/TensorFold/pull/7129) | group `linear_attn` qkv+z when a/b are dense and keep RDNA3.5 8-bit CB=2 at `m<=4` | 1.4.1 |
 | [#7145](https://github.com/ashhart/TensorFold/pull/7145) | routed ModelOpt NVFP4 experts for Flash Next with verified wave32 contracts | 1.4.1 |
 | [#7016](https://github.com/ashhart/TensorFold/pull/7016) | share HIP DFlash2 drafter via `hip_serve` and wire `--drafter` on Flash Next / Qwen4 | 1.4.2 |
+| [#7433](https://github.com/ashhart/TensorFold/pull/7433) | `R=8` stream, dense `m<=16` `dec4`, and `TFQ6 MoE BM8` for `rows>=5` | 1.4.3 |
+| [#7439](https://github.com/ashhart/TensorFold/pull/7439) | 0-bit exact INT8 WMMA kernels for TFQ6 MoE prefill on gfx11/gfx12 | 1.4.3 |
+| [#7446](https://github.com/ashhart/TensorFold/pull/7446) | share ring KV loads across GQA queries in `tf_draft_attn_partial` | 1.4.3 |
+| [#7460](https://github.com/ashhart/TensorFold/pull/7460) | vectorize aligned bf16 Flash Next `hc_norm` and `hc_mix` | 1.4.3 |
+| [#7454](https://github.com/ashhart/TensorFold/pull/7454) | fuse pre-quantized A8 and 2x8 WMMA wave tiling for TFQ6 MoE prefill | 1.4.3 |
+| [#7456](https://github.com/ashhart/TensorFold/pull/7456) | unify TFQ6 MoE gate+up decode loop and trim down VGPR pressure | 1.4.3 |
+| [#7434](https://github.com/ashhart/TensorFold/pull/7434) | tree-speculative DFlash2 verification and non-prefix keep on Flash Next | 1.4.3 |
+| [#7566](https://github.com/ashhart/TensorFold/pull/7566) | single-group K=64 gfx11 WMMA prefill fast path for MLX `group=64` | 1.4.3 |
+| [#7603](https://github.com/ashhart/TensorFold/pull/7603) | coalesce TFQ6 MoE A8 decode weights through LDS with overlapped prefetch | 1.4.3 |
+| [#7550](https://github.com/ashhart/TensorFold/pull/7550) | Qwen4 DFlash2 shortlist `lm_head`, top-k tail merge, and frame graph capture | 1.4.3 |
+| [#7556](https://github.com/ashhart/TensorFold/pull/7556) | reduce LDS and vectorize Flash Next `sparse_lanes` attention | 1.4.3 |
+| [#7560](https://github.com/ashhart/TensorFold/pull/7560) | BF16 WMMA Flash Next indexer scores and 256K held-key select | 1.4.3 |
+| [#7903](https://github.com/ashhart/TensorFold/pull/7903) | transpose exact Flash Next index scores on gfx1151 | 1.4.3 |
+| [#7885](https://github.com/ashhart/TensorFold/pull/7885) | vectorize TFQ6 WMMA activation staging on gfx1151 | 1.4.3 |
+| [#7884](https://github.com/ashhart/TensorFold/pull/7884) | overlap TFQ6 MoE A8 loads and gather from LDS | 1.4.3 |
+| [#8039](https://github.com/ashhart/TensorFold/pull/8039) | match serial GDN rounding across Flash Next windows | 1.4.6 |
+| [#8056](https://github.com/ashhart/TensorFold/pull/8056) | reuse TFQ6 WMMA weights across gfx1151 prompt panels | 1.4.6 |
+| [#8057](https://github.com/ashhart/TensorFold/pull/8057) ([carry #10217](https://github.com/ashhart/TensorFold/pull/10217)) | tile exact Flash Next scores and stripe selection on gfx1151 | 1.4.6 |
+| [#8058](https://github.com/ashhart/TensorFold/pull/8058) ([carry #10287](https://github.com/ashhart/TensorFold/pull/10287)) | pair gfx1151 affine WMMA prefill row tiles | 1.4.6 |
+| [#7892](https://github.com/ashhart/TensorFold/pull/7892) | split narrow 8-bit prefill tiles across 16 waves on gfx1151 | 1.4.9 |
+| [#7883](https://github.com/ashhart/TensorFold/pull/7883) | interleave DeltaNet prompt panels across LDS banks | 1.4.9 |
