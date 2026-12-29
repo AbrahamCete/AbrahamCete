@@ -10,10 +10,10 @@ Córdoba, Spain &nbsp;·&nbsp; [LinkedIn](https://www.linkedin.com/in/abrahamled
 
 | Area | Focus | Receipts |
 | :--- | :--- | :--- |
-| **[TensorFold (HIP)](https://github.com/ashhart/TensorFold)** | Flash Next exact FP32 indexer, TFQ6 MoE INT8 WMMA prefill, tree-speculative DFlash2, Inkling 2 Mini port on `gfx1151`. | `84 merged PRs` `0-bit exact` |
+| **[TensorFold (HIP)](https://github.com/ashhart/TensorFold)** | Flash Next exact FP32 indexer, TFQ6 MoE INT8 WMMA prefill, tree-speculative DFlash2, Inkling 2 Mini port on `gfx1151`. | `84 merged PRs`<br />`0-bit exact` |
 | **Formal Math (Lean 4)** | Kernel-verified proofs for [Erdős #195](https://github.com/AbrahamCete/erdos-195-lean), [#749](https://github.com/AbrahamCete/erdos-749-lean) (323 modules / 4,990 decls), [#837](https://github.com/AbrahamCete/erdos-837-lean), and [#901](https://github.com/AbrahamCete/erdos-901-lean). | Featured on [Erdős Problem a Day](https://erdosproblemaday.com/day/837-three-graph-non-jumps-below-four-ninths-lean-checked) |
-| **[Reforma Digital (Go)](https://github.com/samuelcorsan/reforma-digital)** | Standalone zero-dependency Go CLIs and read-only stdio MCP servers for Spain's public open datasets. | `40 Go CLIs` `MCP stdio` |
-| **AI Systems & Agents** | AI Manager (AWS SAA). Local-first multi-agent orchestration, persistent memory, and native CLI-first tooling. | `HIP` `Zig` `Go` `Blood` `Rust` |
+| **[Reforma Digital (Go)](https://github.com/samuelcorsan/reforma-digital)** | Standalone zero-dependency Go CLIs and read-only stdio MCP servers for Spain's public open datasets. | `40 Go CLIs`<br />`MCP stdio` |
+| **AI Systems & Agents** | AI Manager (AWS SAA). Local-first multi-agent orchestration, persistent memory, and native CLI-first tooling. | `HIP` `Zig` `Go`<br />`Blood` `Rust` |
 
 <details>
 <summary><strong>TensorFold receipts — highlights, in-review &amp; all 84 landed pull requests</strong></summary>
