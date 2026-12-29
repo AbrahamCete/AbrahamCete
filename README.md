@@ -1,14 +1,24 @@
-# Hi, I'm Abraham
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/header-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="./assets/header-light.svg" />
+  <img alt="Abraham Ledesma Márquez — AI &amp; Systems Engineer" src="./assets/header-dark.svg" width="100%" />
+</picture>
 
-Software engineer working on local LLM inference on AMD hardware. I mostly work on the HIP backend of
-[TensorFold](https://github.com/ashhart/TensorFold), on a Ryzen AI Max+ 395 (Strix Halo, gfx1151).
+Córdoba, Spain &nbsp;·&nbsp; [LinkedIn](https://www.linkedin.com/in/abrahamledesmamarquez) &nbsp;·&nbsp; [X / Twitter](https://x.com/abrahamcete_) &nbsp;·&nbsp; [TensorFold (84 PRs)](https://github.com/ashhart/TensorFold/pulls?q=is%3Apr+author%3AAbrahamCete) &nbsp;·&nbsp; [Reforma Digital](https://github.com/samuelcorsan/reforma-digital)
 
-Every change I ship keeps the output byte-identical: the same tokens and the same logits. Each comes with receipts:
-- alternated served A/B runs;
-- kernel traces;
-- the project's kernel contract, with launch records taken from the release toolchain.
+### Selected Work
 
-## TensorFold: 84 landed pull requests
+| Area | Focus | Receipts |
+| :--- | :--- | :--- |
+| **[TensorFold (HIP)](https://github.com/ashhart/TensorFold)** | Flash Next exact FP32 indexer, TFQ6 MoE INT8 WMMA prefill, tree-speculative DFlash2, Inkling 2 Mini port on `gfx1151`. | `84 merged PRs` `0-bit exact` |
+| **Formal Math (Lean 4)** | Kernel-verified proofs for [Erdős #195](https://github.com/AbrahamCete/erdos-195-lean), [#749](https://github.com/AbrahamCete/erdos-749-lean) (323 modules / 4,990 decls), [#837](https://github.com/AbrahamCete/erdos-837-lean), and [#901](https://github.com/AbrahamCete/erdos-901-lean). | Featured on [Erdős Problem a Day](https://erdosproblemaday.com/day/837-three-graph-non-jumps-below-four-ninths-lean-checked) |
+| **[Reforma Digital (Go)](https://github.com/samuelcorsan/reforma-digital)** | Standalone zero-dependency Go CLIs and read-only stdio MCP servers for Spain's public open datasets. | `40 Go CLIs` `MCP stdio` |
+| **AI Systems & Agents** | AI Manager (AWS SAA). Local-first multi-agent orchestration, persistent memory, and native CLI-first tooling. | `HIP` `Zig` `Go` `Blood` `Rust` |
+
+<details>
+<summary><strong>TensorFold receipts — highlights, in-review &amp; all 84 landed pull requests</strong></summary>
+
+<br />
 
 ### Highlights
 
@@ -169,3 +179,55 @@ Six chained PRs on `qwen3_5` ([#2314](https://github.com/ashhart/TensorFold/pull
 | [#8058](https://github.com/ashhart/TensorFold/pull/8058) ([carry #10287](https://github.com/ashhart/TensorFold/pull/10287)) | pair gfx1151 affine WMMA prefill row tiles | 1.4.6 |
 | [#7892](https://github.com/ashhart/TensorFold/pull/7892) | split narrow 8-bit prefill tiles across 16 waves on gfx1151 | 1.4.9 |
 | [#7883](https://github.com/ashhart/TensorFold/pull/7883) | interleave DeltaNet prompt panels across LDS banks | 1.4.9 |
+
+</details>
+
+<details>
+<summary><strong>Reforma Digital — all 40 zero-dependency Go CLIs for Spanish public open data</strong></summary>
+
+<br />
+
+| CLI | Scope |
+| :--- | :--- |
+| [`aena-cli`](https://github.com/AbrahamCete/aena-cli) | Zero-dependency Go CLI and read-only stdio MCP server for Spain's AENA Infovuelos (50 airports, live departures/arrivals, flight lookup & delay snapshots) |
+| [`aesan-cli`](https://github.com/AbrahamCete/aesan-cli) | Zero-dependency Go CLI and read-only MCP server for Spain's AESAN official national food registries (RGSEAA, supplements, mineral waters) |
+| [`banda-ancha-cli`](https://github.com/AbrahamCete/banda-ancha-cli) | CLI and read-only MCP server for Spain's official municipal broadband and 4G/5G coverage (SETELECO) |
+| [`bibliotecas-cli`](https://github.com/AbrahamCete/bibliotecas-cli) | Zero-dependency Go CLI and read-only MCP server for Spain's Ministry of Culture National Directory of Libraries (DIMBE) |
+| [`bicis-cli`](https://github.com/AbrahamCete/bicis-cli) | Zero-dependency Go CLI and read-only stdio MCP server for Spain's 25 public bike-sharing systems (GBFS v2.3/v3.0) |
+| [`calidad-aire-cli`](https://github.com/AbrahamCete/calidad-aire-cli) | Zero-dependency Go CLI & read-only MCP server for Spain MITECO National Air Quality Network (775 stations, live WFS hourly NO2/O3/PM10/PM2.5/SO2) |
+| [`caminos-naturales-cli`](https://github.com/AbrahamCete/caminos-naturales-cli) | Zero-dependency Go CLI and read-only MCP server for Spain's MAPA National Network of Natural Trails (Caminos Naturales) OGC API |
+| [`cis-cli`](https://github.com/AbrahamCete/cis-cli) | Zero-dependency Go CLI and read-only MCP server for Spain's CIS Open Data catalogue (studies, questions, series, taxonomies) |
+| [`cnmcdata-cli`](https://github.com/AbrahamCete/cnmcdata-cli) | Standalone zero-dependency Go CLI and read-only MCP server for Spain's CNMCData open data portal (CKAN) |
+| [`comparador-energia-cli`](https://github.com/AbrahamCete/comparador-energia-cli) | Zero-dependency Go CLI and read-only stdio MCP server for Spain's CNMC Energy Offers Comparator |
+| [`correos-cli`](https://github.com/AbrahamCete/correos-cli) | JSON-first Go CLI and read-only stdio MCP server for public Correos and Correos Express tracking in Spain (zero external dependencies) |
+| [`digital-csic-cli`](https://github.com/AbrahamCete/digital-csic-cli) | Zero-dependency Go CLI and read-only stdio MCP server for Spain's Digital.CSIC open-science repository |
+| [`dir3-cli`](https://github.com/AbrahamCete/dir3-cli) | Zero-dependency Go CLI and read-only MCP server for Spain's PAE DIR3 Common Directory of Organic Units and SIR Registration Offices |
+| [`dop-igp-cli`](https://github.com/AbrahamCete/dop-igp-cli) | Zero-dependency Go CLI and read-only MCP server for Spain's Protected Designations of Origin (DOP/IGP/IG) via EU eAmbrosia |
+| [`embalses-cli`](https://github.com/AbrahamCete/embalses-cli) | Zero-dependency Go CLI and read-only stdio MCP server for Spain's MITECO Boletín Hidrológico Nacional (water reserves, GWh, history & drought comparisons) |
+| [`enaire-drones-cli`](https://github.com/AbrahamCete/enaire-drones-cli) | Zero-dependency Go CLI & read-only MCP server for Spain ENAIRE Drones (UAS zones, NOTAMs, avisos, restricted airspace) |
+| [`exteriores-cli`](https://github.com/AbrahamCete/exteriores-cli) | Zero-dependency Go CLI and read-only MCP server for Spain's MAEC travel advice and worldwide embassies/consulates directory |
+| [`huella-carbono-cli`](https://github.com/AbrahamCete/huella-carbono-cli) | Zero-dependency Go CLI and read-only MCP server for Spain's MITECO/OECC national carbon footprint, absorption projects, and offsets registry |
+| [`idee-cli`](https://github.com/AbrahamCete/idee-cli) | Zero-dependency Go CLI and read-only MCP server for Spain's IGN/IDEE OGC API Processes and transport/hydrography Features |
+| [`igme-cli`](https://github.com/AbrahamCete/igme-cli) | Standalone zero-dependency Go CLI and read-only MCP server for Spain's IGME-CSIC geological and mining databases (ArcGIS MapServer) |
+| [`ign-geodesia-cli`](https://github.com/AbrahamCete/ign-geodesia-cli) | Standalone zero-dependency Go CLI and read-only MCP server for Spain's IGN geodetic networks (OGC API Features) and NGBE toponyms |
+| [`indicadores-sns-cli`](https://github.com/AbrahamCete/indicadores-sns-cli) | CLI and read-only MCP server for Spain's SNS waiting lists and 186 key health indicators (INCLASNS) |
+| [`inundabilidad-cli`](https://github.com/AbrahamCete/inundabilidad-cli) | Zero-dependency Go CLI and read-only stdio MCP server for Spain's MITECO SNCZI flood zones, DPMT and bathing waters |
+| [`montes-cli`](https://github.com/AbrahamCete/montes-cli) | Zero-dependency Go CLI and read-only MCP server for Spain's IEPNB public-utility forests, drove roads, wetlands, and IFN4 inventory |
+| [`movilidad-cli`](https://github.com/AbrahamCete/movilidad-cli) | Zero-dependency Go CLI and read-only MCP server for Spain's MITMA Open Data mobility statistics and municipal stays |
+| [`natura2000-cli`](https://github.com/AbrahamCete/natura2000-cli) | Standalone zero-dependency Go CLI and read-only MCP server for Spain's Red Natura 2000 and ENP protected areas (IEPNB/MITECO WFS) |
+| [`oepm-cli`](https://github.com/AbrahamCete/oepm-cli) | Standalone zero-dependency Go CLI and read-only MCP server for Spain's OEPM BOPI patents, trademarks, and industrial designs open-data API |
+| [`portus-cli`](https://github.com/AbrahamCete/portus-cli) | Zero-dependency Go CLI and read-only stdio MCP server for Puertos del Estado (Portus / SIMO) coastal sea state, tides, wave forecasts, and buoys in Spain |
+| [`prtr-cli`](https://github.com/AbrahamCete/prtr-cli) | Zero-dependency Go CLI and read-only MCP server for Spain's MITECO PRTR-Espana industrial emissions and waste registry |
+| [`qedu-cli`](https://github.com/AbrahamCete/qedu-cli) | Zero-dependency Go CLI & read-only MCP server for Spain QEDU university degrees, cutoff grades, and labor insertion statistics |
+| [`reec-cli`](https://github.com/AbrahamCete/reec-cli) | Standalone zero-dependency Go CLI and read-only MCP server for Spain's official Clinical Trials Registry — REec (AEMPS) |
+| [`reve-cli`](https://github.com/AbrahamCete/reve-cli) | JSON-first Go CLI and read-only stdio MCP server for Spain's official REVE EV charging network (mapareve.es / MITECO, zero external dependencies) |
+| [`rtve-cli`](https://github.com/AbrahamCete/rtve-cli) | Zero-dependency Go CLI & read-only MCP server for Spain RTVE public catalog, programs, news, channels, and multilingual WebVTT subtitles |
+| [`sanidad-centros-cli`](https://github.com/AbrahamCete/sanidad-centros-cli) | Standalone zero-dependency Go CLI and read-only MCP server for Spain's official Ministry of Health national healthcare directories (CNH hospitals, SIAP primary care, DUE emergency care) |
+| [`seguridad-social-cli`](https://github.com/AbrahamCete/seguridad-social-cli) | CLI and read-only MCP server for Spain's Social Security statistics (affiliates, sectors, contributory pensions) |
+| [`senado-cli`](https://github.com/AbrahamCete/senado-cli) | Standalone zero-dependency Go CLI and read-only MCP server for Senado de España Open Data XML |
+| [`sepe-cli`](https://github.com/AbrahamCete/sepe-cli) | Standalone zero-dependency Go CLI and read-only MCP server for Spain's SEPE Open Data municipal unemployment, contracts, and benefits CSV datasets (CC-BY 4.0) |
+| [`sigpac-cli`](https://github.com/AbrahamCete/sigpac-cli) | Zero-dependency Go CLI and read-only stdio MCP server for Spain's FEGA/MAPA SIGPAC OGC API Features |
+| [`sismo-cli`](https://github.com/AbrahamCete/sismo-cli) | Zero-dependency Go CLI & read-only MCP server for Spain IGN Sismologia (earthquakes in Spain, Canary Islands, Antarctica, GeoRSS) |
+| [`transparencia-cli`](https://github.com/AbrahamCete/transparencia-cli) | CLI and read-only MCP server for Spain's Transparency Portal (active publicity and AGE RPT job catalogue) |
+
+</details>
